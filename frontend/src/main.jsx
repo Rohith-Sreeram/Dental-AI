@@ -81,6 +81,7 @@ function App() {
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState("");
+  const [activeTab, setActiveTab] = useState("analysis");
 
   useEffect(() => {
     if (cameraActive && videoRef.current && cameraStreamRef.current) {
@@ -310,18 +311,108 @@ function App() {
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark"><ShieldCheck size={24} /></div><div><strong>DentaVision</strong><span>AI Health</span></div></div>
         <nav>
-          <button className="active"><Activity size={19}/> Analysis</button>
-          <button><Stethoscope size={19}/> Dental report</button>
+          <button
+            type="button"
+            className={activeTab === "analysis" ? "active" : ""}
+            onClick={() => setActiveTab("analysis")}
+          >
+            <Activity size={19}/> Analysis
+          </button>
+          <button
+            type="button"
+            className={activeTab === "report" ? "active" : ""}
+            onClick={() => setActiveTab("report")}
+          >
+            <Stethoscope size={19}/> Dental report
+          </button>
         </nav>
         <div className="safety-card"><Info size={18}/><p>Educational screening only. This tool does not replace a licensed dental professional.</p></div>
       </aside>
 
       <main>
         <header>
-          <div><p className="eyebrow">Dental health dashboard</p><h1>AI Dental Analysis</h1></div>
+          <div>
+            <p className="eyebrow">Dental health dashboard</p>
+            <h1>{activeTab === "report" ? "Dental Screening Report" : "AI Dental Analysis"}</h1>
+          </div>
           {result && <button className="download" onClick={downloadReport}><Download size={17}/> Download report</button>}
         </header>
 
+        {activeTab === "report" ? (
+          <section className="report-page">
+            {!result ? (
+              <div className="empty-state">
+                <div><Stethoscope size={32}/></div>
+                <h2>No dental report yet</h2>
+                <p>Upload and analyze a dental image first to view and download the full screening report.</p>
+                <button type="button" className="report-back-btn" onClick={() => setActiveTab("analysis")}>
+                  Go to Analysis
+                </button>
+              </div>
+            ) : (
+              <div className="report-sheet">
+                <div className="report-sheet-head">
+                  <div>
+                    <p className="eyebrow">Screening summary</p>
+                    <h2>{assessment.overall_assessment}</h2>
+                    <small>Analysis ID: {result.analysis_id} · {new Date(result.analysis_date).toLocaleString()}</small>
+                  </div>
+                  <div className="report-actions">
+                    <button type="button" className="camera-button" onClick={() => setActiveTab("analysis")}>Back to Analysis</button>
+                    <button type="button" className="download" onClick={downloadReport}><Download size={17}/> Download PDF</button>
+                  </div>
+                </div>
+
+                <div className="image-grid">
+                  <figure><figcaption>Original image</figcaption><img src={`${API_BASE}${result.original_image}`} alt="Original dental" /></figure>
+                  <figure><figcaption>YOLO annotated</figcaption><img src={`${API_BASE}${result.annotated_image}`} alt="Annotated dental" /></figure>
+                </div>
+
+                <div className="metrics">
+                  <Metric icon={<ImageIcon size={20}/>} label="Detected objects" value={summary.total_detections} />
+                  <Metric icon={<CheckCircle2 size={20}/>} label="Healthy detections" value={summary.healthy_teeth} tone="healthy" />
+                  <Metric icon={<AlertTriangle size={20}/>} label="Needs assessment" value={summary.abnormal_detections} tone="warning" />
+                </div>
+
+                {recommendation && (
+                  <div className={`recommendation ${recommendation.urgency === "Emergency" ? "urgent" : ""}`}>
+                    <div className="recommendation-icon"><Stethoscope size={22}/></div>
+                    <div><span>{recommendation.urgency}</span><strong>{recommendation.reason}</strong></div>
+                  </div>
+                )}
+
+                <section className="analysis-card">
+                  <h2>Tooth analysis</h2>
+                  <div className="tooth-list">
+                    {displayedToothAnalysis.map((tooth) => (
+                      <article key={`report-${tooth.tooth_id}-${tooth.condition}`}>
+                        <div className={`tooth-badge ${tooth.condition === "Healthy" ? "healthy" : ""}`}>{tooth.tooth_id}</div>
+                        <div className="tooth-copy">
+                          <div><strong>{tooth.condition}</strong><span>{Math.round(tooth.confidence * 100)}% confidence</span></div>
+                          <p>{tooth.explanation}</p>
+                          <small>{tooth.recommended_action}</small>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="analysis-card">
+                  <h2>Dental care plan</h2>
+                  <ul className="care-plan">{assessment.dental_care_plan.map((item) => <li key={`plan-${item}`}><CheckCircle2 size={17}/>{item}</li>)}</ul>
+                </section>
+
+                <section className="analysis-card">
+                  <h2>Limitations & disclaimer</h2>
+                  <ul className="limitations-list">
+                    {assessment.limitations.map((item) => <li key={`lim-${item}`}>{item}</li>)}
+                  </ul>
+                  <p className="report-disclaimer">This is an AI-assisted screening result, not a confirmed diagnosis. Consult a licensed dental professional for diagnosis and treatment.</p>
+                </section>
+              </div>
+            )}
+          </section>
+        ) : (
         <section className="workspace">
           <div className="upload-column">
             <div
@@ -448,6 +539,7 @@ function App() {
             )}
           </div>
         </section>
+        )}
       </main>
     </div>
   );
