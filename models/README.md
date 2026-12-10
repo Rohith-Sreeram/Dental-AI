@@ -1,0 +1,1 @@
+Place the trained custom YOLOv8 weights at `best.pt`. The backend remains usable for health checks and reports validation while the model is absent, but image analysis will return a configuration error until a model is supplied.
