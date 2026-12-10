@@ -320,13 +320,20 @@ def open_dashboard_when_ready(port: int, url: str):
             time.sleep(0.2)
 
 
+app = create_app()
+
 if __name__ == "__main__":
-    application = create_app()
     port = int(os.getenv("PORT", "5000"))
-    if application.config.get("AUTO_OPEN_BROWSER", True):
+
+    if app.config.get("AUTO_OPEN_BROWSER", True):
         threading.Thread(
             target=open_dashboard_when_ready,
             args=(port, f"http://localhost:{port}/"),
             daemon=True
         ).start()
-    application.run(host="0.0.0.0", port=port, debug=False)
+
+    app.run(
+        host="0.0.0.0",
+        port=port,
+        debug=False
+    )
